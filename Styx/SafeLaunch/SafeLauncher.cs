@@ -159,7 +159,7 @@ namespace Styx.SafeLaunch
 		private static string GenerateRandomFolderName(string seed)
 		{
 			SafeLauncher.RandomState randomState;
-			randomState.random = new Random(string.Format("|{0}|{1}|{2}|2", Assembly.GetExecutingAssembly().Location, seed, SafeLauncher.GetMachineGuid() ?? "stoplooking").GetHashCode());
+			randomState.random = new Random(SafeLauncher.GetStableHashCode(string.Format("|{0}|{1}|{2}|2", Assembly.GetExecutingAssembly().Location, seed, SafeLauncher.GetMachineGuid() ?? "stoplooking")));
 			List<char> list = new List<char>();
 			List<char> list2 = new List<char>();
 			StringBuilder stringBuilder = new StringBuilder(8);
@@ -178,6 +178,28 @@ namespace Styx.SafeLaunch
 			return stringBuilder.ToString();
 		}
 
+		private unsafe static int GetStableHashCode(string str)
+		{
+			fixed (char* ptr = str)
+			{
+				int num = 352654597;
+				int num2 = num;
+				int* ptr2 = (int*)ptr;
+				int i;
+				for (i = str.Length; i > 2; i -= 4)
+				{
+					num = (num << 5) + num + (num >> 27) ^ *ptr2;
+					num2 = (num2 << 5) + num2 + (num2 >> 27) ^ ptr2[1];
+					ptr2 += 2;
+				}
+				if (i > 0)
+				{
+					num = (num << 5) + num + (num >> 27) ^ *ptr2;
+				}
+				return num + num2 * 1566083941;
+			}
+		}
+
 		private static string GetMachineGuid()
 		{
 			RegistryKey registryKey = Registry.LocalMachine.OpenSubKey("SOFTWARE\\Microsoft\\Cryptography", false);
@@ -186,7 +208,7 @@ namespace Styx.SafeLaunch
 
 		private static string GenerateRandomFileName(string seed)
 		{
-			Random random = new Random(string.Format("|{0}|{1}|1|", Assembly.GetExecutingAssembly().Location, seed).GetHashCode());
+			Random random = new Random(SafeLauncher.GetStableHashCode(string.Format("|{0}|{1}|1|", Assembly.GetExecutingAssembly().Location, seed)));
 			StringBuilder stringBuilder = new StringBuilder(10);
 			for (int i = 0; i < stringBuilder.Capacity; i++)
 			{
